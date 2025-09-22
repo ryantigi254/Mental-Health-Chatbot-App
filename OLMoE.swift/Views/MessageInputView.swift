@@ -7,7 +7,6 @@
 
 
 import SwiftUI
-<<<<<<< HEAD
 import PhotosUI
 
 #if os(iOS)
@@ -18,8 +17,6 @@ import UIKit
 class SimpleTheme {
     var isDarkMode: Bool = false
 }
-=======
->>>>>>> 800cefc0 (Initial commit- Research was already conducted for more info refer to the research structure file)
 
 struct MessageInputView: View {
     @Binding var input: String
@@ -30,8 +27,6 @@ struct MessageInputView: View {
     let hasValidInput: Bool
     let respond: () -> Void
     let stop: () -> Void
-<<<<<<< HEAD
-    
     // Create a simple theme instead of using ThemeManager
     @Environment(\.colorScheme) private var colorScheme
     private var isDarkMode: Bool {
@@ -50,6 +45,7 @@ struct MessageInputView: View {
     @State private var showImagePicker: Bool = false
     @State private var showPHPicker: Bool = false
     @State private var showCamera: Bool = false
+    @StateObject private var speechRecognizer = SpeechRecognizer()
     
     #if os(iOS)
     @State private var selectedImages: [UIImage] = []
@@ -74,7 +70,10 @@ struct MessageInputView: View {
     
     // Send button color
     private var sendButtonColor: Color {
-        hasValidInput ? Color.blue : micButtonColor
+        if speechRecognizer.isRecording || (isGenerating && !stopSubmitted) {
+            return Color.red
+        }
+        return hasValidInput ? Color.blue : micButtonColor
     }
     
     // Mic button color with better dark mode support
@@ -84,13 +83,13 @@ struct MessageInputView: View {
     
     // Icon color for the send/mic button to ensure good contrast
     private var buttonIconColor: Color {
-        if hasValidInput {
-            // Paper plane icon is always white
+        if speechRecognizer.isRecording || (isGenerating && !stopSubmitted) {
             return .white
-        } else {
-            // Mic icon uses a contrasting color (dark on light, light on dark)
-            return isDarkMode ? .black : .white
         }
+        if hasValidInput {
+            return .white
+        }
+        return isDarkMode ? .black : .white
     }
     
     // Container background color
@@ -100,6 +99,44 @@ struct MessageInputView: View {
         #else
         isDarkMode ? Color.gray.opacity(0.2) : Color.white
         #endif
+    }
+
+    private var shouldDisablePrimaryButton: Bool {
+        if speechRecognizer.isRecording { return false }
+        if isGenerating && !stopSubmitted { return false }
+        if hasValidInput { return false }
+        return isInputDisabled
+    }
+
+    private func buttonImageName() -> String {
+        if speechRecognizer.isRecording {
+            return "stop.fill"
+        }
+        if isGenerating && !stopSubmitted {
+            return "stop.fill"
+        }
+        return hasValidInput ? "paperplane.fill" : "mic.fill"
+    }
+
+    private func primaryButtonTapped() {
+        isTextEditorFocused = false
+
+        if isGenerating && !stopSubmitted {
+            stop()
+            return
+        }
+
+        if speechRecognizer.isRecording {
+            speechRecognizer.stopTranscribing()
+            input = speechRecognizer.transcript
+            return
+        }
+
+        if hasValidInput {
+            respond()
+        } else {
+            speechRecognizer.toggleRecording()
+        }
     }
     
     var body: some View {
@@ -191,30 +228,14 @@ struct MessageInputView: View {
                         .background(RoundedRectangle(cornerRadius: 20).fill(inputBackgroundColor))
                 )
                 
-                // Send/Stop button
-                ZStack {
-                    if isGenerating && !stopSubmitted {
-                        Button(action: stop) {
-                            Image(systemName: "stop.fill")
-                                .font(.system(size: 18))
-                                .foregroundColor(.white)
-                                .frame(width: 36, height: 36)
-                                .background(Circle().fill(Color.red))
-                        }
-                    } else {
-                        Button(action: respond) {
-                            Image(systemName: hasValidInput ? "paperplane.fill" : "mic.fill")
-                                .font(.system(size: 18))
-                                .foregroundColor(buttonIconColor)
-                                .frame(width: 36, height: 36)
-                                .background(Circle().fill(sendButtonColor))
-                        }
-                        .disabled(!hasValidInput && isInputDisabled)
-                    }
+                Button(action: primaryButtonTapped) {
+                    Image(systemName: buttonImageName())
+                        .font(.system(size: 18))
+                        .foregroundColor(buttonIconColor)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(sendButtonColor))
                 }
-                .onTapGesture {
-                    isTextEditorFocused = false
-                }
+                .disabled(shouldDisablePrimaryButton)
                 .padding(.trailing, 8)
             }
             .padding(.vertical, 8)
@@ -234,145 +255,19 @@ struct MessageInputView: View {
             }
             #endif
         }
-    }
-}
-
-#if os(iOS)
-// Helper struct for displaying UIImagePickerController in SwiftUI
-struct ImagePicker: UIViewControllerRepresentable {
-    @Binding var selectedImages: [UIImage]
-    @Environment(\.presentationMode) var presentationMode
-    var sourceType: UIImagePickerController.SourceType
-    
-    func makeUIViewController(context: UIViewControllerRepresentableContext<ImagePicker>) -> UIImagePickerController {
-        let picker = UIImagePickerController()
-        picker.delegate = context.coordinator
-        picker.sourceType = sourceType
-        picker.allowsEditing = false
-        return picker
-    }
-    
-    func updateUIViewController(_ uiViewController: UIImagePickerController, context: UIViewControllerRepresentableContext<ImagePicker>) {
-        // Not needed
-    }
-    
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-    
-    class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
-        let parent: ImagePicker
-        
-        init(_ parent: ImagePicker) {
-            self.parent = parent
+        .onAppear {
+            speechRecognizer.requestAuthorization()
         }
-        
-        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
-            if let originalImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage {
-                parent.selectedImages.append(originalImage)
+        .onChange(of: speechRecognizer.transcript) { newTranscript in
+            if speechRecognizer.isRecording {
+                input = newTranscript
             }
-            
-            parent.presentationMode.wrappedValue.dismiss()
         }
-        
-        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-            parent.presentationMode.wrappedValue.dismiss()
+        .onDisappear {
+            speechRecognizer.stopTranscribing()
         }
     }
 }
-
-// PHPicker for multiple photo selection
-struct PHPickerRepresentable: UIViewControllerRepresentable {
-    @Binding var selectedImages: [UIImage]
-    @Environment(\.presentationMode) var presentationMode
-    
-    func makeUIViewController(context: UIViewControllerRepresentableContext<PHPickerRepresentable>) -> PHPickerViewController {
-        var configuration = PHPickerConfiguration()
-        configuration.filter = .images
-        configuration.selectionLimit = 0 // 0 means no limit
-        
-        let picker = PHPickerViewController(configuration: configuration)
-        picker.delegate = context.coordinator
-        return picker
-    }
-    
-    func updateUIViewController(_ uiViewController: PHPickerViewController, context: UIViewControllerRepresentableContext<PHPickerRepresentable>) {
-        // Not needed
-    }
-    
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-    
-    class Coordinator: NSObject, PHPickerViewControllerDelegate {
-        let parent: PHPickerRepresentable
-        
-        init(_ parent: PHPickerRepresentable) {
-            self.parent = parent
-        }
-        
-        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-            parent.presentationMode.wrappedValue.dismiss()
-            
-            for result in results {
-                result.itemProvider.loadObject(ofClass: UIImage.self) { (image, error) in
-                    if let image = image as? UIImage {
-                        DispatchQueue.main.async {
-                            self.parent.selectedImages.append(image)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-#endif
-=======
-
-    var body: some View {
-        HStack(alignment: .top) {
-            TextField("Empty Input Prompt", text: $input, axis: .vertical)
-                .scrollContentBackground(.hidden)
-                .multilineTextAlignment(.leading)
-                .lineLimit(10)
-                .foregroundColor(Color("TextColor"))
-                .font(.body())
-                .focused($isTextEditorFocused)
-                .onChange(of: isTextEditorFocused) { _, isFocused in
-                    if !isFocused {
-                        hideKeyboard()
-                    }
-                }
-                .disabled(isInputDisabled)
-                .opacity(isInputDisabled ? 0.6 : 1)
-                .padding(12)
-
-            ZStack {
-                if isGenerating && !stopSubmitted {
-                    Button(action: stop) {
-                        Image("StopIcon")
-                    }
-                } else {
-                    Button(action: respond) {
-                        Image("SendIcon")
-                    }
-                    .disabled(!hasValidInput)
-                    .opacity(hasValidInput ? 1 : 0.5)
-
-                }
-            }
-            .onTapGesture {
-                isTextEditorFocused = false
-            }
-            .font(.system(size: 24))
-            .frame(width: 40, height: 40)
-            .padding(.top, 4)
-            .padding(.trailing, 4)
-
-        }
-    }
-}
->>>>>>> 800cefc0 (Initial commit- Research was already conducted for more info refer to the research structure file)
 
 #if os(iOS)
 // Helper struct for displaying UIImagePickerController in SwiftUI

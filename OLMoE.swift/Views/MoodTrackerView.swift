@@ -171,61 +171,31 @@ struct MoodTrackerView: View {
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 20)
             
-            // Display mood options in a horizontal row
             HStack(spacing: 15) {
                 ForEach(MoodType.allCases, id: \.self) { mood in
-                    Button(action: {
+                    Button {
                         selectedMood = mood
                         showEntryView = true
-                    }) {
+                    } label: {
                         Text(mood.rawValue)
                             .font(.system(size: 28))
                             .frame(width: 55, height: 55)
                             .background(
-                                Circle()
-                                    .fill(Color.black.opacity(0.03))
+                                Circle().fill(Color.black.opacity(0.03))
                             )
                     }
                     .buttonStyle(PlainButtonStyle())
                     .contentShape(Circle())
                 }
-                .padding(.horizontal, 30)
-            } else {
-                Text("How are you feeling today?")
-                    .font(.system(size: 32, weight: .bold))
-                    .multilineTextAlignment(.center)
-                    .padding(.bottom, 40)
-                
-                // Display mood options in a horizontal row
-                HStack(spacing: 15) {
-                    ForEach(MoodType.allCases, id: \.self) { mood in
-                        Button(action: {
-                            selectedMood = mood
-                            showEntryView = true
-                        }) {
-                            Text(mood.rawValue)
-                                .font(.system(size: 40))
-                                .frame(width: 70, height: 70)
-                                .background(
-                                    Circle()
-                                        .fill(Color.black.opacity(0.03))
-                                )
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .contentShape(Circle())
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .contentShape(Circle())
-                }
             }
-            .padding(.horizontal)
-            .frame(maxWidth: .infinity)
-            
+            .padding(.horizontal, 30)
+
             Spacer()
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+
     
     // View shown after recording mood
     private var moodConfirmationView: some View {

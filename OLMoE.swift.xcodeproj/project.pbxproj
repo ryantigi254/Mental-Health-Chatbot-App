@@ -27,6 +27,7 @@
 		B26FDB522CEAD54C00E1D57C /* Role.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26FDB512CEAD54C00E1D57C /* Role.swift */; };
 		B26FDB5C2CEAD5C400E1D57C /* Context.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26FDB5B2CEAD5C400E1D57C /* Context.swift */; };
 		B26FDB5E2CEAD5CB00E1D57C /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26FDB5D2CEAD5CB00E1D57C /* Model.swift */; };
+		1F5C7E08DBD14043B312D62B /* SpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27F5EC69490D474BA91474CD /* SpeechRecognizer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -52,6 +53,7 @@
 		B26FDB512CEAD54C00E1D57C /* Role.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Role.swift; sourceTree = "<group>"; };
 		B26FDB5B2CEAD5C400E1D57C /* Context.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Context.swift; sourceTree = "<group>"; };
 		B26FDB5D2CEAD5CB00E1D57C /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
+		27F5EC69490D474BA91474CD /* SpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognizer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -153,6 +155,7 @@
 				B26FDB4D2CEAD53E00E1D57C /* Quantization.swift */,
 				B26FDB4B2CEAD53700E1D57C /* HuggingFaceError.swift */,
 				B26FDB492CEAD53000E1D57C /* HuggingFaceModel.swift */,
+				27F5EC69490D474BA91474CD /* SpeechRecognizer.swift */,
 			);
 			path = Model;
 			sourceTree = "<group>";
@@ -200,7 +203,7 @@
 					New,
 				);
 				LastSwiftUpdateCheck = 1540;
-				LastUpgradeCheck = 1620;
+				LastUpgradeCheck = 1630;
 				TargetAttributes = {
 					A0117FE72C990EAB00035007 = {
 						CreatedOnToolsVersion = 15.4;
@@ -260,6 +263,7 @@
 				B26FDB4E2CEAD53E00E1D57C /* Quantization.swift in Sources */,
 				B26FDB4A2CEAD53000E1D57C /* HuggingFaceModel.swift in Sources */,
 				48E37C202D0271610030C57C /* KeyboardResponder.swift in Sources */,
+				1F5C7E08DBD14043B312D62B /* SpeechRecognizer.swift in Sources */,
 				48B806352CF54D9F00E1CC0A /* LambdaResponseModel.swift in Sources */,
 				A046603F2CA400D2007BD14C /* AppInfo.swift in Sources */,
 			);
@@ -307,6 +311,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = SNB2Q2H9RQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -372,6 +377,7 @@
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = SNB2Q2H9RQ;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -400,18 +406,18 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = OLMoE.swift/OLMoE_swift.entitlements;
 				CODE_SIGN_IDENTITY = "-";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "-";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "${BUNDLE_VERSION}";
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"OLMoE.swift/Preview Content\"";
-				DEVELOPMENT_TEAM = "${DEVELOPMENT_TEAM_ID}";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OLMoE-swift-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Ai2 OLMoE";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -428,7 +434,7 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.5;
 				MARKETING_VERSION = "${BUNDLE_VERSION_PUBLIC}";
-				PRODUCT_BUNDLE_IDENTIFIER = "${PRODUCT_BUNDLE_IDENTIFIER}";
+				PRODUCT_BUNDLE_IDENTIFIER = "ryan.org-identifier";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;
@@ -454,12 +460,12 @@
 				CURRENT_PROJECT_VERSION = "${BUNDLE_VERSION}";
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "\"OLMoE.swift/Preview Content\"";
-				DEVELOPMENT_TEAM = "${DEVELOPMENT_TEAM_ID}";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "OLMoE-swift-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Ai2 OLMoE";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -476,7 +482,7 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.5;
 				MARKETING_VERSION = "${BUNDLE_VERSION_PUBLIC}";
-				PRODUCT_BUNDLE_IDENTIFIER = "${PRODUCT_BUNDLE_IDENTIFIER}";
+				PRODUCT_BUNDLE_IDENTIFIER = "ryan.org-identifier";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SDKROOT = auto;

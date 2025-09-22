@@ -107,7 +107,7 @@ struct StepView: View {
 
 struct BreathingExerciseView: View {
     @State private var selectedTechnique: BreathingTechnique?
-    @State private var scale: CGFloat = 1.0
+    @State private var scale: CGFloat = 0.85
     @State private var isBreathing = false
     @State private var breathPhase = BreathPhase.inhale
     @State private var timer: Timer?
@@ -195,28 +195,32 @@ struct BreathingExerciseView: View {
     }
     
     private func exerciseView(for technique: BreathingTechnique) -> some View {
-        VStack {
+        VStack(spacing: 24) {
             Text(breathPhase.instruction)
                 .font(.title)
-                .padding()
-            
-            Text("\(secondsRemaining)")
-                .font(.largeTitle)
-                .bold()
-                .padding()
-            
-            Circle()
-                .fill(Color.blue.opacity(0.3))
-                .frame(width: 200, height: 200)
-                .scaleEffect(scale)
-                .animation(
-                    Animation.easeInOut(duration: Double(getPhaseTime(for: technique, phase: breathPhase))),
-                    value: scale
-                )
-            
+                .padding(.top)
+
+            ZStack {
+                Circle()
+                    .fill(Color.blue.opacity(0.3))
+                    .frame(width: 220, height: 220)
+                    .scaleEffect(scale)
+                    .animation(
+                        .easeInOut(duration: Double(getPhaseTime(for: technique, phase: breathPhase))),
+                        value: scale
+                    )
+
+                Text("\(secondsRemaining)")
+                    .font(.system(size: 48, weight: .bold))
+                    .foregroundStyle(.primary)
+            }
+            .padding(.vertical)
+
             Text("Follow the circle")
-                .padding()
-            
+                .font(.subheadline)
+
+            Spacer()
+
             Button("Stop Exercise") {
                 stopExercise()
                 selectedTechnique = nil
@@ -224,6 +228,7 @@ struct BreathingExerciseView: View {
             .padding()
             .foregroundColor(.red)
         }
+        .padding()
         .navigationTitle(technique.rawValue)
         .onAppear {
             startExercise(technique: technique)
@@ -249,7 +254,7 @@ struct BreathingExerciseView: View {
     private func stopExercise() {
         timer?.invalidate()
         timer = nil
-        scale = 1.0
+        scale = 0.85
         isBreathing = false
     }
     
@@ -296,15 +301,18 @@ struct BreathingExerciseView: View {
     private func updateBreathingAnimation(technique: BreathingTechnique) {
         secondsRemaining = getPhaseTime(for: technique, phase: breathPhase)
         
+        let inhaleScale: CGFloat = 1.05
+        let exhaleScale: CGFloat = 0.85
+
         switch breathPhase {
         case .inhale:
-            scale = 1.5
+            scale = inhaleScale
         case .holdInhale:
-            scale = 1.5
+            scale = inhaleScale
         case .exhale:
-            scale = 1.0
+            scale = exhaleScale
         case .holdExhale:
-            scale = 1.0
+            scale = exhaleScale
         }
     }
 }

@@ -64,6 +64,7 @@ struct MainView: View {
     @State private var selectedTab: TabSelection = .home
     @State private var isMenuOpen = false
     @StateObject private var disclaimerState = DisclaimerState()
+    @StateObject private var downloadManager = BackgroundDownloadManager.shared
     @State private var bot: Bot?
     @State private var hasAcceptedDisclaimer = false
     @EnvironmentObject private var themeManager: ThemeManager
@@ -80,7 +81,7 @@ struct MainView: View {
             
             // Then create a new instance after a small delay
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                bot = Bot()
+                initializeBotIfAvailable(forceReload: true)
             }
         }
     }
@@ -129,7 +130,7 @@ struct MainView: View {
                                     Color.clear
                                 }
                             } else {
-                                ProgressView("Loading model...")
+                                ModelDownloadView()
                             }
                         }
                         .id("home")
@@ -206,7 +207,7 @@ struct MainView: View {
         }
         .onAppear {
             disclaimerState.showInitialDisclaimer()
-            bot = Bot()
+            initializeBotIfAvailable()
             
             // Check if disclaimer has been previously accepted
             #if DEBUG
@@ -216,11 +217,18 @@ struct MainView: View {
             hasAcceptedDisclaimer = UserDefaults.standard.bool(forKey: "hasSeenDisclaimer")
             #endif
         }
+        .onChange(of: downloadManager.isModelReady) { isReady in
+            if isReady {
+                initializeBotIfAvailable(forceReload: true)
+            } else {
+                bot = nil
+            }
+        }
         // Add onChange to monitor tab selection changes
         .onChange(of: selectedTab) { oldValue, newValue in
             // When switching to home tab, create a new bot instance
             if newValue == .home && oldValue != .home {
-                bot = Bot() // Reinitialize the bot when returning to home
+                initializeBotIfAvailable()
             }
         }
     }
@@ -229,3 +237,20 @@ struct MainView: View {
 #Preview {
     MainView()
 } 
+
+extension MainView {
+    private func initializeBotIfAvailable(forceReload: Bool = false) {
+        let modelExists = FileManager.default.fileExists(atPath: Bot.modelFileURL.path)
+        if downloadManager.isModelReady != modelExists {
+            downloadManager.isModelReady = modelExists
+        }
+        guard modelExists else {
+            bot = nil
+            return
+        }
+
+        if forceReload || bot == nil {
+            bot = Bot()
+        }
+    }
+}
