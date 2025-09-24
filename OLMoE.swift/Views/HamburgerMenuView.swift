@@ -2,13 +2,21 @@ import SwiftUI
 
 enum TabSelection: String, CaseIterable {
     case home = "Home"
+    case chats = "Chats"
+    case journal = "Journal"
     case moodTracker = "Mood Tracker"
     case settings = "Settings"
     
+    static let orderedCases: [TabSelection] = [.home, .chats, .journal, .moodTracker, .settings]
+
     var icon: String {
         switch self {
         case .home:
             return "bubble.left.fill"
+        case .chats:
+            return "text.bubble.fill"
+        case .journal:
+            return "book.closed.fill"
         case .moodTracker:
             return "heart.fill"
         case .settings:
@@ -28,7 +36,7 @@ struct HamburgerMenuView: View {
             Spacer()
                 .frame(height: 20)
             
-            ForEach(TabSelection.allCases, id: \.self) { tab in
+            ForEach(TabSelection.orderedCases, id: \.self) { tab in
                 Button(action: {
                     // Use a consistent animation approach
                     // First select the tab immediately

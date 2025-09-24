@@ -52,4 +52,12 @@ extension Configuration {
             return "API_URL_NOT_FOUND"
         }
     }
+
+    static var memoryClassifierURL: String? {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "MEMORY_CLASSIFIER_URL") as? String,
+              !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        return value
+    }
 }

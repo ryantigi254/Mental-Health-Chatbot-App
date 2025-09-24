@@ -9,7 +9,7 @@
 import Foundation
 import llama
 
-public enum Role {
+public enum Role: String, Codable {
     case user
     case bot
 }

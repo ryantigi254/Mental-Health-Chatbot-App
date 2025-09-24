@@ -136,6 +136,15 @@ public struct ChatView: View {
     /// A binding that indicates whether the stop action has been submitted.
     @Binding var stopSubmitted: Bool
 
+    /// Optional handler for saving a user message to memory.
+    public var onSaveToMemory: ((Chat) -> Void)? = nil
+
+    /// Optional handler for removing a previously saved memory.
+    public var onForgetMemory: ((Chat) -> Void)? = nil
+
+    /// Provides the current memory status for a given message.
+    public var memoryStatusProvider: ((Chat) -> Bool)? = nil
+
     /// The current height of the content area.
     @State private var contentHeight: CGFloat = 0
 
@@ -210,8 +219,32 @@ public struct ChatView: View {
         Group {
             switch chat.role {
                 case .user:
-                    UserChatBubble(text: chat.content, maxWidth: parentWidth)
-                        .id(chat.id)
+                    if let statusProvider = memoryStatusProvider,
+                       statusProvider(chat),
+                       let onForgetMemory {
+                        UserChatBubble(text: chat.content, maxWidth: parentWidth)
+                            .id(chat.id)
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    onForgetMemory(chat)
+                                } label: {
+                                    Label("Remove from Memories", systemImage: "tray.and.arrow.down.fill")
+                                }
+                            }
+                    } else if let onSaveToMemory {
+                        UserChatBubble(text: chat.content, maxWidth: parentWidth)
+                            .id(chat.id)
+                            .contextMenu {
+                                Button {
+                                    onSaveToMemory(chat)
+                                } label: {
+                                    Label("Save to Memories", systemImage: "tray.and.arrow.up")
+                                }
+                            }
+                    } else {
+                        UserChatBubble(text: chat.content, maxWidth: parentWidth)
+                            .id(chat.id)
+                    }
                 case .bot:
                     BotChatBubble(text: chat.content, maxWidth: parentWidth)
             }

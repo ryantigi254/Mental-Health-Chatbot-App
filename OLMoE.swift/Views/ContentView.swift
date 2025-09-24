@@ -38,7 +38,16 @@ class Bot: LLM {
 }
 
 struct BotView: View {
+    private enum MemoryUndoAction {
+        case delete(ids: [UUID])
+        case restore(items: [MemoryItem])
+    }
+
     @StateObject var bot: Bot
+    @EnvironmentObject private var conversationStore: ConversationStore
+    @EnvironmentObject private var preferences: AppPreferences
+    @EnvironmentObject private var memoryService: MemoryService
+    @EnvironmentObject private var memoryController: MemoryController
     @State var input = ""
     @State private var isGenerating = false
     @State private var stopSubmitted = false
@@ -66,6 +75,10 @@ struct BotView: View {
     
     // Track whether suggestions should be shown
     @State private var showSuggestions = true
+    @State private var activeConversationID: UUID?
+    @State private var memoryToastMessage: String?
+    @State private var memoryToastWorkItem: DispatchWorkItem?
+    @State private var memoryToastUndoAction: MemoryUndoAction?
 
     private var hasValidInput: Bool {
         !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -100,10 +113,15 @@ struct BotView: View {
         let originalInput = input.trimmingCharacters(in: .whitespacesAndNewlines)
         input = "" // Clear the input after sending
 
+        let userMessage = Chat(role: .user, content: originalInput)
+
         // Add the user message to history immediately
-        bot.history.append(Chat(role: .user, content: originalInput))
+        bot.history.append(userMessage)
+        maybeStoreMemory(for: userMessage)
         Task {
-            await bot.respond(to: originalInput)
+            let memories = await memoryService.memoriesForPrompt(matching: originalInput)
+            let nextInput = buildPrompt(with: originalInput, memories: memories)
+            await bot.respond(to: nextInput)
             await MainActor.run {
                 bot.setOutput(to: "")
                 isGenerating = false
@@ -115,6 +133,217 @@ struct BotView: View {
     }
 
     // Method to update suggested prompts based on conversation context
+
+    private func maybeStoreMemory(for message: Chat) {
+        Task {
+            let savedMemories = await memoryService.processTurn(userMessage: message.content, assistantReply: nil, sourceMessageID: message.id)
+            guard !savedMemories.isEmpty else { return }
+            await MainActor.run {
+                let title: String
+                if savedMemories.count == 1 {
+                    title = "Saved to Memories"
+                } else {
+                    title = "Saved \(savedMemories.count) memories"
+                }
+                let ids = savedMemories.map { $0.id }
+                showMemoryToast(title, undo: .delete(ids: ids))
+            }
+        }
+    }
+
+    private func buildPrompt(with message: String, memories: [MemoryItem]) -> String {
+        guard preferences.memoryEnabled, !memories.isEmpty else { return message }
+        let bullets = memories.map { "- " + $0.summary }.joined(separator: "\n")
+        return """
+Memories:
+\(bullets)
+
+User message:
+\(message)
+"""
+    }
+
+    @MainActor
+    private func hasStoredMemory(for chat: Chat) -> Bool {
+        memoryController.memories.contains { $0.sourceMessageID == chat.id }
+    }
+
+    @MainActor
+    private func manuallySaveMemory(from chat: Chat) {
+        guard preferences.memoryEnabled else {
+            showMemoryToast("Enable memories in Settings to save messages.")
+            return
+        }
+
+        guard !hasStoredMemory(for: chat) else {
+            showMemoryToast("Already stored in Memories.")
+            return
+        }
+
+        let trimmed = chat.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        Task {
+            let savedMemory: MemoryItem?
+            if let candidate = MemoryPipeline.shared.candidate(from: trimmed) {
+                savedMemory = await memoryController.add(candidate: candidate, sourceMessageID: chat.id)
+            } else {
+                let summary = fallbackSummary(for: trimmed)
+                let tags = deriveTags(for: summary)
+                let item = MemoryItem(
+                    category: .other,
+                    summary: summary,
+                    tags: tags,
+                    sourceMessageID: chat.id,
+                    createdAt: Date(),
+                    lastAccessedAt: Date(),
+                    updatedAt: Date(),
+                    confidence: 0.6
+                )
+                savedMemory = await memoryController.add(item)
+            }
+            await MainActor.run {
+                if let savedMemory {
+                    showMemoryToast("Saved to Memories", undo: .delete(ids: [savedMemory.id]))
+                } else {
+                    showMemoryToast("Couldn’t save to Memories. Try again.")
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func removeMemory(for chat: Chat) {
+        guard let memory = memoryController.memories.first(where: { $0.sourceMessageID == chat.id }) else { return }
+        Task {
+            await memoryController.delete(id: memory.id)
+            await MainActor.run {
+                showMemoryToast("Removed from Memories", undo: .restore(items: [memory]))
+            }
+        }
+    }
+
+    private func fallbackSummary(for text: String, maxWords: Int = 18, maxCharacters: Int = 180) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = trimmed.split(whereSeparator: { $0.isWhitespace })
+        var summary = words.prefix(maxWords).joined(separator: " ")
+        if summary.count > maxCharacters {
+            let index = summary.index(summary.startIndex, offsetBy: maxCharacters, limitedBy: summary.endIndex) ?? summary.endIndex
+            summary = String(summary[..<index]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if summary.count < trimmed.count {
+            summary = summary.trimmingCharacters(in: .whitespacesAndNewlines) + " ..."
+        }
+        return summary
+    }
+
+    private func deriveTags(for text: String) -> [String] {
+        let tokens = text
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            .map { $0.lowercased() }
+            .filter { $0.count > 3 }
+
+        return Array(tokens.prefix(4)).map { String($0) }
+    }
+
+    @MainActor
+    private func showMemoryToast(_ text: String, undo action: MemoryUndoAction? = nil) {
+        memoryToastWorkItem?.cancel()
+        memoryToastUndoAction = action
+        withAnimation(.easeOut(duration: 0.2)) {
+            memoryToastMessage = text
+        }
+
+        let workItem = DispatchWorkItem {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                memoryToastMessage = nil
+            }
+            memoryToastUndoAction = nil
+        }
+        memoryToastWorkItem = workItem
+
+        let displayDuration: Double = action == nil ? 2.5 : 4.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + displayDuration, execute: workItem)
+    }
+
+    @MainActor
+    private func performMemoryUndo(_ action: MemoryUndoAction) {
+        memoryToastWorkItem?.cancel()
+        memoryToastWorkItem = nil
+        withAnimation(.easeInOut(duration: 0.2)) {
+            memoryToastMessage = nil
+        }
+        memoryToastUndoAction = nil
+
+        Task {
+            switch action {
+            case .delete(let ids):
+                for id in ids {
+                    await memoryController.delete(id: id)
+                }
+            case .restore(let items):
+                for item in items {
+                    await memoryController.add(item)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func memoryToastView(for message: String) -> some View {
+        HStack(spacing: 12) {
+            Text(message)
+                .font(.footnote)
+                .fontWeight(.semibold)
+            if let undoAction = memoryToastUndoAction {
+                Button("Undo") {
+                    performMemoryUndo(undoAction)
+                }
+                .font(.footnote)
+                .fontWeight(.semibold)
+                .buttonStyle(.plain)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Color.white.opacity(0.18))
+                .clipShape(Capsule())
+            }
+        }
+        .foregroundColor(.white)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .background(Color.black.opacity(0.78))
+        .clipShape(Capsule())
+        .shadow(radius: 12)
+    }
+
+    private func handleHistoryChange(_ history: [Chat]) {
+        guard preferences.memoryEnabled, preferences.autoSaveChats else {
+            if activeConversationID != nil {
+                activeConversationID = nil
+                conversationStore.clearActiveConversation()
+            }
+            return
+        }
+
+        if history.isEmpty {
+            if activeConversationID != nil {
+                activeConversationID = nil
+                conversationStore.clearActiveConversation()
+            }
+            return
+        }
+
+        if let existingID = conversationStore.activeConversationID ?? activeConversationID {
+            if activeConversationID != existingID {
+                activeConversationID = existingID
+            }
+            conversationStore.updateConversation(id: existingID, history: history)
+        } else if let firstUserMessage = history.first(where: { $0.role == .user && !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
+            let newID = conversationStore.startConversation(firstMessage: firstUserMessage.content, history: history)
+            activeConversationID = newID
+        }
+    }
+
     private func updateSuggestedPrompts() {
         // Don't show suggestions if the conversation is empty
         if bot.history.isEmpty {
@@ -190,7 +419,9 @@ struct BotView: View {
         Task { @MainActor in
             await bot.clearHistory()
             bot.setOutput(to: "")
-             input = "" // Clear the input
+            input = "" // Clear the input
+            activeConversationID = nil
+            conversationStore.clearActiveConversation()
         }
     }
 
@@ -388,6 +619,13 @@ struct BotView: View {
         .onAppear {
             // Initialize suggested prompts
             updateSuggestedPrompts()
+            activeConversationID = conversationStore.activeConversationID
+        }
+        .onReceive(conversationStore.$activeConversationID) { id in
+            activeConversationID = id
+        }
+        .onReceive(bot.$history) { history in
+            handleHistoryChange(history)
         }
     }
 
@@ -405,7 +643,10 @@ struct BotView: View {
                                 output: bot.output.trimmingCharacters(in: .whitespacesAndNewlines),
                                 isGenerating: $isGenerating,
                                 isScrolledToBottom: $isScrolledToBottom,
-                                stopSubmitted: $stopSubmitted
+                                stopSubmitted: $stopSubmitted,
+                                onSaveToMemory: preferences.memoryEnabled ? { manuallySaveMemory(from: $0) } : nil,
+                                onForgetMemory: { removeMemory(for: $0) },
+                                memoryStatusProvider: { hasStoredMemory(for: $0) }
                             )
                                 .onChange(of: scrollToBottom) { newValue in
                                     if newValue {
@@ -490,6 +731,18 @@ struct BotView: View {
                 shareButton()
                 trashButton()
             }
+        }
+        .overlay(alignment: .top) {
+            if let message = memoryToastMessage {
+                memoryToastView(for: message)
+                    .padding(.top, 12)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .onDisappear {
+            memoryToastWorkItem?.cancel()
+            memoryToastMessage = nil
+            memoryToastUndoAction = nil
         }
     }
 }

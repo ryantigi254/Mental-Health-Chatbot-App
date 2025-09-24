@@ -5,12 +5,12 @@ import llama
 public typealias Token = llama_token
 public typealias Model = OpaquePointer
 
-public struct Chat: Identifiable, Equatable {
-    public var id: UUID? // Optional unique identifier
+public struct Chat: Identifiable, Equatable, Codable {
+    public var id: UUID
     public var role: Role
     public var content: String
 
-    public init(id: UUID? = UUID(), role: Role, content: String) {
+    public init(id: UUID = UUID(), role: Role, content: String) {
         self.id = id
         self.role = role
         self.content = content
@@ -29,7 +29,7 @@ open class LLM: ObservableObject {
     public var model: Model
 
     /// Array of chat messages representing the conversation history
-    public var history: [Chat]
+    @Published public var history: [Chat]
 
     /// Closure to preprocess input before sending to the model
     /// - Parameters:

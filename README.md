@@ -1,89 +1,87 @@
-# Ai2 OLMoE
+# Mental Health Chatbot App (Based on OLMoE.swift)
 
-<p align="center">
-  <img src="./doc_assets/App_Main.png" alt="App Main" width="250"/>
-</p>
+> This app is an on-device AI experiment built on top of [AllenAI's OLMoE.swift](https://github.com/allenai/OLMoE.swift). All inference and memory storage stay on your hardware—no cloud calls, no telemetry.
 
-Ai2 OLMoE is an AI chatbot powered by the [OLMoE](https://huggingface.co/collections/allenai/olmoe-66cf678c047657a30c8cd3da) model. Unlike cloud-based AI assistants, **OLMoE runs entirely on your device**, ensuring complete **privacy** and **offline accessibility**—even in **Flight Mode**.
+## Overview
+- **Completely local model** powered by OLMoE so every token is generated offline.
+- **Memory-aware conversations**: the assistant can recall preferences (pronouns, tone, formatting, projects) using the new atomic memory pipeline.
+- **Privacy-first design** inspired by my course work—no third-party services required.
 
+## Origins & Related Work
+This project evolved from the earlier [AI-Mental-Health-Chatbot](https://github.com/ryantigi254/AI-Mental-Health-Chatbot) exploration. I wanted a native Swift experience that mirrors modern assistants while keeping data on-device. The repo keeps most of OLMoE.swift intact, layering on:
+- a mental-health themed UX,
+- memory storage with fine-grained heuristics,
+- settings and manual controls suitable for a study environment.
 
-## Getting started with OLMoE app
+## Project Motivation
+- **Local-first**: run the assistant in airplane mode without sacrificing privacy.
+- **Learning exercise**: understand Apple’s SwiftUI + actor concurrency, model integration, and prompt engineering in a production-scale code base.
+- **Team compromise**: my course group moved to a simple web demo; this side project kept my OO+native goals alive.
 
-1. **Open the app** – Launch OLMoE app on your device.  
-2. **Download the model** – The app may prompt you to download the required model files. Just follow the instructions and wait for the download to complete.  
-3. **Ask questions** – Once the model is ready, type in your question, and the app will generate a response.  
+## Limitations
+- No paid Apple Developer account, so certain entitlements (push, TestFlight, etc.) are intentionally out of scope.
+- This is a prototype—treat responses as educational, not clinical advice.
 
-We **don’t** store any of your queries or data—everything runs on your device. You can even use the app in **Flight Mode** with no internet connection.  
+---
 
-Enjoy a fully open, private, and offline capable AI experience with OLMoE.
+## Getting Started
+1. **Clone the repo**
+   ```bash
+   git clone git@github.com:ryantigi254/Mental-Health-Chatbot-App.git
+   cd Mental-Health-Chatbot-App
+   ```
+2. **Open the Xcode project**
+   - Launch `OLMoE.swift/OLMoE.swift.xcodeproj` in Xcode.
+   - Debug/Release configurations already point to `BuildConfig/build.xcconfig`.
+3. **Configure signing**
+   - In Xcode ▸ Targets ▸ *OLMoE.swift* ▸ *Signing & Capabilities*, enable *Automatically manage signing* and choose your development team. Update the bundle identifier if necessary.
+4. **Build & run**
+   - Select any iOS 17.5+ simulator (e.g. iPhone 15 Pro) or a device.
+   - `⌘R` to launch. The first run downloads the model weights and stores them locally.
 
-## OLMoE.swift
+### Using the App
+1. Launch the *Ai2 OLMoE* app.
+2. Download the model when prompted; afterwards everything works offline.
+3. Chat as normal. The assistant now recognises statements like “Call me Zee, use they/them pronouns, and stick to bullet replies” and splits them into separate memories.
+4. Visit **Settings ▸ Memories** to browse, delete, or add entries manually.
 
-Clone the repository in your respective directory by
-```bash
-git clone https://github.com/allenai/OLMoE.swift.git
-```
+### Manual QA Aide
+- For day-to-day regression checks, see `Docs/memory-testing-checklist.md`. New entries cover fragment splitting, guardrails, and category-weighted retrieval.
 
-- The project uses `.xcconfig` files for build configurations.
-Open Xcode and select OLMoE project, navigate to Info → Configurations Ensure that both Debug and Release use `build.xcconfig`.
+---
 
-- Open **Signing & Capabilities** in Xcode. Check ✅ **Automatically manage signing** and select your Apple Developer Team. Update the **Bundle Identifier** to something like `com.domain.app`.  
-
-- Change the Bundle Identifier to match your app’s domain. If you see a signing error, enable development signing:  
-  
-- Before running the app, select a device or simulator. Click on the device dropdown at the top. Choose an available simulator or a connected physical device. 
-
-- Check that the correct **Team** and **Bundle Identifier** are set under **Signing & Capabilities**.  
-
-- Select the device or simulator and run the app.
-
-See [OLMoE.swift/README.md](OLMoE.swift/README.md) for more information.
-
-## Running OLMoE with Hugging Face
-
-Install `transformers` (version 4.45.0 or greater) & `torch` and run:
+## Using the Core Model Outside the App
+You can still experiment with the OLMoE checkpoints via Hugging Face:
 
 ```python
 from transformers import OlmoeForCausalLM, AutoTokenizer
 import torch
 
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-
-# Load different ckpts via passing e.g. `revision=step10000-tokens41B`
-model = OlmoeForCausalLM.from_pretrained("allenai/OLMoE-1B-7B-0125").to(DEVICE)
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model = OlmoeForCausalLM.from_pretrained("allenai/OLMoE-1B-7B-0125").to(device)
 tokenizer = AutoTokenizer.from_pretrained("allenai/OLMoE-1B-7B-0125")
-inputs = tokenizer("Bitcoin is", return_tensors="pt")
-inputs = {k: v.to(DEVICE) for k, v in inputs.items()}
+inputs = tokenizer("Bitcoin is", return_tensors="pt").to(device)
 out = model.generate(**inputs, max_length=64)
 print(tokenizer.decode(out[0]))
-# > # Bitcoin is a digital currency that is created and held electronically. No one controls it. Bitcoins aren’t printed, like dollars or euros – they’re produced by people and businesses running computers all around the world, using software that solves mathematical
 ```
 
-## aws-lambda
-
-This is a lambda function used for the "sharing" feature of the OLMoE app. See [aws-lambda/README.md](aws-lambda/README.md) for more information.
-
-## License
-
-This project is open source. See [LICENSE](LICENSE) for more information.
+---
 
 ## Open Source Dependencies
+All licenses are MIT:
+- [LlamaCPP](https://github.com/ggerganov/llama.cpp) — ggml authors (2023–2024)
+- [ggml](https://github.com/ggerganov/ggml) — ggml authors (2023–2024)
+- [MarkdownUI](https://github.com/gonzalezreal/swift-markdown-ui) — Guillermo Gonzalez (2020)
 
-This project relies on the following open-source libraries, each licensed under the **MIT License**:  
+See each repository for details.
 
-### [LlamaCPP](https://github.com/ggerganov/llama.cpp)  
-- **Author(s):** The ggml authors (2023-2024)  
-- **License:** MIT  
-- **Repository:** [LlamaCPP](https://github.com/ggerganov/llama.cpp)  
+---
 
-### [ggml](https://github.com/ggerganov/ggml)  
-- **Author(s):** The ggml authors (2023-2024)  
-- **License:** MIT  
-- **Repository:** [ggml](https://github.com/ggerganov/ggml)  
+## References (Harvard Style)
+- Allen Institute for AI (2023) *On-Device AI*. Available at: <https://allenai.org/on-device> (Accessed 26 March 2025).
+- Allen Institute for AI (2023) *OLMoE.swift GitHub Repository*. Available at: <https://github.com/allenai/OLMoE.swift> (Accessed 26 March 2025).
+- ryantigi254 (2025) *AI-Mental-Health-Chatbot*. Available at: <https://github.com/ryantigi254/AI-Mental-Health-Chatbot> (Accessed 26 March 2025).
 
-### [MarkdownUI](https://github.com/gonzalezreal/swift-markdown-ui)  
-- **Author(s):** Guillermo Gonzalez (2020)  
-- **License:** MIT  
-- **Repository:** [MarkdownUI](https://github.com/gonzalezreal/swift-markdown-ui)  
+---
 
-For more details on each license, visit the respective repositories linked above.
+Enjoy hacking on a fully local, privacy-friendly assistant!

@@ -68,12 +68,14 @@ struct MainView: View {
     @State private var bot: Bot?
     @State private var hasAcceptedDisclaimer = false
     @EnvironmentObject private var themeManager: ThemeManager
+    @EnvironmentObject private var conversationStore: ConversationStore
     
     // Add namespace for transitions
     @Namespace private var animation
     
     // Function to reset the bot
     private func resetBot() {
+        conversationStore.clearActiveConversation()
         // Create a new Bot instance to reset everything
         withAnimation {
             // First set to nil to trigger a visual refresh
@@ -84,6 +86,37 @@ struct MainView: View {
                 initializeBotIfAvailable(forceReload: true)
             }
         }
+    }
+
+    private func openConversation(_ conversation: Conversation) {
+        conversationStore.setActiveConversation(conversation)
+        if bot == nil {
+            initializeBotIfAvailable(forceReload: true)
+        }
+        applyConversation(conversation)
+        withAnimation {
+            selectedTab = .home
+        }
+    }
+
+    private func applyConversation(_ conversation: Conversation, attempt: Int = 0) {
+        guard attempt < 5 else { return }
+        if let bot = self.bot {
+            bot.history = conversation.messages
+            Task { await bot.setOutput(to: "") }
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                self.applyConversation(conversation, attempt: attempt + 1)
+            }
+        }
+    }
+
+    private func startFreshChat() {
+        conversationStore.clearActiveConversation()
+        withAnimation {
+            selectedTab = .home
+        }
+        resetBot()
     }
     
     var body: some View {
@@ -138,6 +171,27 @@ struct MainView: View {
                             insertion: .opacity.animation(.easeOut(duration: 0.1)),
                             removal: .opacity.animation(.easeOut(duration: 0.1))
                         ))
+                    case .chats:
+                        ChatsView(
+                            openConversation: { conversation in
+                                openConversation(conversation)
+                            },
+                            startNewChat: {
+                                startFreshChat()
+                            }
+                        )
+                        .id("chats")
+                        .transition(.asymmetric(
+                            insertion: .opacity.animation(.easeOut(duration: 0.1)),
+                            removal: .opacity.animation(.easeOut(duration: 0.1))
+                        ))
+                    case .journal:
+                        JournalView()
+                            .id("journal")
+                            .transition(.asymmetric(
+                                insertion: .opacity.animation(.easeOut(duration: 0.1)),
+                                removal: .opacity.animation(.easeOut(duration: 0.1))
+                            ))
                     case .moodTracker:
                         MoodTrackerView(selectedTab: $selectedTab)
                             .id("moodTracker")
