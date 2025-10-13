@@ -8,7 +8,7 @@
 - **Privacy-first design** inspired by my course work—no third-party services required.
 
 ## Origins & Related Work
-This project evolved from the earlier [AI-Mental-Health-Chatbot](https://github.com/ryantigi254/AI-Mental-Health-Chatbot) exploration. I wanted a native Swift experience that mirrors modern assistants while keeping data on-device. The repo keeps most of OLMoE.swift intact, layering on:
+This project evolved from the earlier [UniMind-Chatbot-Legacy-Approach](https://github.com/ryantigi254/UniMind-Chatbot-Legacy-Approach.git) exploration. I wanted a native Swift experience that mirrors modern assistants while keeping data on-device. The repo keeps most of OLMoE.swift intact, layering on:
 - a mental-health themed UX,
 - memory storage with fine-grained heuristics,
 - settings and manual controls suitable for a study environment.
