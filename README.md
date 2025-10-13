@@ -80,7 +80,7 @@ See each repository for details.
 ## References (Harvard Style)
 - Allen Institute for AI (2023) *On-Device AI*. Available at: <https://allenai.org/on-device> (Accessed 26 March 2025).
 - Allen Institute for AI (2023) *OLMoE.swift GitHub Repository*. Available at: <https://github.com/allenai/OLMoE.swift> (Accessed 26 March 2025).
-- ryantigi254 (2025) *UniMind-Chatbot-Legacy-Approach*. Available at: <[https://github.com/ryantigi254/AI-Mental-Health-Chatbot](https://github.com/ryantigi254/UniMind-Chatbot-Legacy-Approach.git)> (Accessed 26 March 2025).
+- ryantigi254 (2025) *UniMind-Chatbot-Legacy-Approach*. Available at: <https://github.com/ryantigi254/UniMind-Chatbot-Legacy-Approach.git> (Accessed 26 March 2025).
 
 ---
 
