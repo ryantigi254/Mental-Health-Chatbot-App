@@ -81,7 +81,7 @@ See each repository for details.
 - Allen Institute for AI (2023) *On-Device AI*. Available at: <https://allenai.org/on-device> (Accessed 26 March 2025).
 - Allen Institute for AI (2023) *OLMoE.swift GitHub Repository*. Available at: <https://github.com/allenai/OLMoE.swift> (Accessed 26 March 2025).
 - ryantigi254 (2025) *UniMind-Chatbot-Legacy-Approach*. Available at: <https://github.com/ryantigi254/UniMind-Chatbot-Legacy-Approach.git> (Accessed 26 March 2025).
-- ryantigi254 (2025) *UniMind Web Client* hosted at [https://github.com/ryantigi254/UniMind](https://github.com/ryantigi254/UniMind) integrates the conversation experience, authentication, and personalisation controls.
+- ryantigi254 (2025) *UniMind Web Client* hosted at [https://github.com/ryantigi254/UniMind](https://github.com/ryantigi254/UniMind-Chatbot-Web-App.git) integrates the conversation experience, authentication, and personalisation controls.
 - ryantigi254 (2025) *AI Project Data Cleaning*. Available at: <https://github.com/ryantigi254/AI_project_data_cleaning> (Accessed 13 October 2025).
 
 
